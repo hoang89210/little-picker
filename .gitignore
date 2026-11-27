@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.vite/
+*.log
+.DS_Store
+qa_fixtures/
+public/qa/
+*.y4m
+qa_playwright.mjs

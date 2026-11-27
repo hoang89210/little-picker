@@ -1,0 +1,116 @@
+{
+  "title": "Little Picker",
+  "language": [
+    "en",
+    "vi"
+  ],
+  "hook": "Learn English words picking nature",
+  "game_overview": "A cheerful educational vocabulary game where young children help a squirrel pick 12 fruits and a bee collect 12 flowers to learn English words.",
+  "artstyle": "cartoon",
+  "genre": "word",
+  "winning_condition": "Complete the 3-minute learning session by matching spoken and pictured English vocabulary words to earn stars in your jar and beat your best theme score.",
+  "losing_condition": "No harsh fail state; if a round timer (10s, 12s, or 15s) expires, the game gently highlights and pronounces the correct item before advancing.",
+  "player_mode": "single_player",
+  "supported_orientations": [
+    "landscape",
+    "portrait",
+    "any"
+  ],
+  "input_methods": [
+    "touch",
+    "mouse"
+  ],
+  "score_options": {
+    "score_type": "points",
+    "score_order": "higher_is_better"
+  },
+  "low_end_device_support": true,
+  "mobile_playable": true,
+  "tv_playable": false,
+  "content_descriptors": [],
+  "controls": [
+    {
+      "input": "Tap / Click Item Sprite (Play Area)",
+      "action": "Send the squirrel or bee along a smooth path to pick the tapped fruit or flower."
+    },
+    {
+      "input": "Tap / Click Speaker Button (Flashcard)",
+      "action": "Repeat the target English word aloud using en-US speech synthesis at a slow, kid-friendly rate."
+    },
+    {
+      "input": "Tap / Click Word Cards (End Screen)",
+      "action": "Hear the English pronunciation of any learned word from the session."
+    },
+    {
+      "input": "Tap / Click Parent Timer & Mute Controls",
+      "action": "Select round duration (10s, 12s, or 15s) on the start screen and toggle gentle background music."
+    }
+  ],
+  "sections": [
+    {
+      "title": "Design Pillars",
+      "content": "1. Joyful Encouragement: Zero harsh penalties; mistakes give gentle visual hints while successes shower stars and bilingual Vietnamese-English praise. 2. Clear Dual-Panel Focus: A dedicated Flashcard panel pairs large rounded English typography and audio with an interactive Play Area. 3. Effortless Mobile-First Touch: Oversized (>=60px) touch targets, soft pastel contrast, and seamless portrait/landscape responsiveness.",
+      "summary": "Core educational and kid-friendly design principles."
+    },
+    {
+      "title": "Core Loop",
+      "content": "1. Start Screen: Child or parent chooses Fruits or Flowers theme via large picture buttons, optionally adjusts parent round duration (10/12/15s), and taps Play. 2. Round Start: Panel 1 (Flashcard) displays the target item illustration and large rounded English word while speaking it aloud via Web Speech API (en-US, slow rate). A visual countdown bar begins. 3. Selection & Traversal: Child taps the matching item in Panel 2 (Play Area). The squirrel runs/climbs or the bee flies along a smooth curved path to the target. 4. Feedback: Correct picks pop the item into the basket, award +1 star with sparkles, and speak encouragement ('Apple! Great job!'). Wrong taps trigger a gentle wiggle, head-shake, and soft glow hint on the right item with no penalty. Timeouts gently highlight and speak the answer before advancing. 5. Session End: After 3 minutes, stars animate into a jar alongside a tappable review list of learned words and score-based Vietnamese + English encouragement.",
+      "summary": "The 3-minute vocabulary matching and collection cycle."
+    },
+    {
+      "title": "Core Mechanics",
+      "content": "1. Shared Dual-Theme Engine: Fruits (12 fruits placed at fixed canopy/branch anchor spots on a cartoon tree with a squirrel helper) and Flowers (12 flowers arranged across a sunlit garden meadow with a hovering bee helper). 2. Non-Repeating Shuffled Cycle: Items cycle through a shuffled deck so every vocabulary word appears without repeating the same target twice in a row. 3. Web Speech API Pronunciation: Uses window.speechSynthesis with en-US voice at ~0.78 rate, plus a soft chime fallback if speech is unavailable. 4. Persistent Best Scores: Saves best star score per theme in localStorage.",
+      "summary": "Shared dual-theme engine, smart cycling, speech synthesis, and persistence."
+    },
+    {
+      "title": "Themes & Bilingual Vocabulary Roster",
+      "content": "Fruits Theme (12): Apple, Orange, Banana, Mango, Dragon Fruit, Grapes, Strawberry, Watermelon, Pineapple, Pear, Cherry, Lemon. Flowers Theme (12): Rose, Sunflower, Tulip, Lotus, Daisy, Orchid, Lily, Hibiscus, Marigold, Lavender, Peach Blossom, Cherry Blossom. Encouragement messages pair warm Vietnamese praise with English (e.g., 'Gi\u1ecfi qu\u00e1! Con \u0111\u00e3 h\u00e1i \u0111\u01b0\u1ee3c X qu\u1ea3!' / 'Great job! You picked X fruits!', 'Tuy\u1ec7t v\u1eddi! B\u00e9 \u0111\u00e3 thu th\u1eadp X b\u00f4ng hoa!' / 'Awesome! You collected X flowers!', 'Con l\u00e0m t\u1ed1t l\u1eafm, mai m\u00ecnh ch\u01a1i ti\u1ebfp nh\u00e9!').",
+      "summary": "Complete 24-word roster and Vietnamese/English encouragement system."
+    },
+    {
+      "title": "Movement & Scrolling Alignment",
+      "content": "Scrolling Axis: Static bounded single-screen viewport (no camera scrolling). Landscape displays Panel 1 (Flashcard) and Panel 2 (Play Area) side-by-side; Portrait stacks Panel 1 above Panel 2. Asset Orientation Baseline: Side-profile / slight 3/4 view facing right (3 o'clock) for character traversal, flipping horizontally (scaleX = -1) when moving left. Movement Physics: Smooth cubic-bezier / easing interpolation along curved waypoints from the base/hover rest position to each fixed item anchor, with squash-and-stretch bounce on arrival and smooth return. Camera Behavior: Locked full-frame playfield.",
+      "summary": "Static bounded dual-panel viewport with smooth path traversal."
+    },
+    {
+      "title": "Visual Hierarchy & Layering",
+      "content": "Layer Separation: Backgrounds use soft, desaturated pastel skies, rolling hills, and gentle meadow textures with zero collision. Playfield Layer: The central tree/garden features warm mid-tone greens while all 12 collectible fruits and flowers have thick clean silhouettes, distinct colors, and subtle drop shadows so young children can tell them apart instantly. HUD Overlay Integration: Top bar holds the 3-minute session timer, star basket counter, and mute button without overlapping any fruit or flower spots. Full Canvas Utilization: Panel 2 fills its full responsive bounds in both portrait and landscape.",
+      "summary": "Soft pastel backdrops paired with crisp, high-clarity foreground items."
+    },
+    {
+      "title": "Characters & Helpers",
+      "content": "Fruits Helper - Squirrel: Adorable bushy-tailed cartoon squirrel standing at the tree base, with animated idle breathing, scurrying run, trunk/branch climbing tilt, happy pick jump, and gentle head-shake on wrong tap. Flowers Helper - Bee: Plump cheerful cartoon honeybee hovering near the bottom of the garden, with fluttering wing bob, smooth banked flight paths, flower-collecting bounce, and gentle head-shake on wrong tap.",
+      "summary": "Friendly animal companions for each theme."
+    },
+    {
+      "title": "Fairness Tools",
+      "content": "1. Soft Glow Hint: Tapping an incorrect item gently highlights the correct item with a warm pulsing halo without deducting stars. 2. Adjustable Round Pace: Parents can choose 10s, 12s (default), or 15s per round on the start screen. 3. Unlimited Replay Audio: A large speaker button on the flashcard repeats the target word anytime.",
+      "summary": "Supportive scaffolding for ages 3-7."
+    },
+    {
+      "title": "Juice & Game Feel",
+      "content": "Anticipation/Input Juice: Soft scale-up and bounce when tapping buttons or items; companion turns toward the tapped target immediately. State Change Juice: Sparkle trails follow the squirrel/bee during traversal; the round countdown bar smoothly shifts from pastel mint to warm peach in the final 3 seconds. Impact/Resolution Juice: Correct items pop smoothly into the basket with star confetti bursts, a gentle marimba chime, and positive voice praise; end-screen stars cascade one-by-one into the glass star jar.",
+      "summary": "Gentle, delight-focused audiovisual feedback."
+    },
+    {
+      "title": "Social Mechanics & Audience",
+      "content": "Single-player early-childhood educational experience for ages 3-7, designed for independent touch play or co-play with Vietnamese-speaking parents teaching English vocabulary.",
+      "summary": "Designed for young learners ages 3-7 and parents."
+    },
+    {
+      "title": "Accessibility",
+      "content": "Uses rounded friendly Google Fonts ('Fredoka' / 'Nunito') with high-contrast legible English labels, minimum 60x60px touch targets on all interactive items and buttons, non-punitive color cues, a one-tap music mute toggle, and Web Audio gentle chimes so there are never loud or scary sounds.",
+      "summary": "Oversized touch targets, rounded typography, and sensory-safe audio."
+    },
+    {
+      "title": "Structural Integrity",
+      "content": "Start Screen (Theme Cards + Parent Round Duration Setting + Play Button) -> Active 3-Minute Dual-Panel Gameplay -> End Screen (Star Jar Animation + Bilingual Encouragement + Tappable Learned Words Grid + Play Again / Change Theme buttons). Best star score per theme saved in localStorage.",
+      "summary": "Clean screen flow and localStorage persistence."
+    },
+    {
+      "title": "Virtual Touch Controls Implementation",
+      "content": "All interactive controls (12 item hit targets in Panel 2, Speaker repeat button in Panel 1, Start/End screen cards, Mute button) use oversized >=60px touch targets with the CSS class touch-none and pointer-events-auto strictly on individual interactive buttons (never blocking full-width containers). Pointer interactions handle onPointerDown, onPointerUp, onPointerLeave, and onPointerCancel cleanly to prevent stuck pressed states on mobile Chrome/Safari.",
+      "summary": "Responsive mobile-first pointer-safe touch targets."
+    }
+  ]
+}
