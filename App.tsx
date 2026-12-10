@@ -535,65 +535,6 @@ export default function App() {
 
   usePlaygroundGameLifecycle(gameState, sdk);
 
-  // QA-only test hook. Does not change shipped defaults (180s session, 12s rounds).
-  useEffect(() => {
-    const api = {
-      getState: () => {
-        const sim = simRef.current;
-        return {
-          status: gameStateRef.current.status,
-          score: gameStateRef.current.score,
-          themeId: sim.themeId,
-          currentTargetId: sim.currentTarget.id,
-          currentTargetWord: sim.currentTarget.word,
-          sessionTimeLeft: sim.sessionTimeLeft,
-          roundTimeLeft: sim.roundTimeLeft,
-          roundPhase: sim.roundPhase,
-          helperPhase: sim.helper.phase,
-          helperX: sim.helper.x,
-          helperY: sim.helper.y,
-          helperTargetX: sim.helper.targetX,
-          helperTargetY: sim.helper.targetY,
-          hintItemId: sim.hintItemId,
-          roster: THEME_CONFIG[sim.themeId].roster.map((item) => ({
-            id: item.id,
-            word: item.word,
-            anchorX: item.anchorX,
-            anchorY: item.anchorY,
-          })),
-        };
-      },
-      start: (theme?: ThemeId) => {
-        startRun(1, 0, theme);
-      },
-      pick: (id: string) => {
-        const item = THEME_CONFIG[simRef.current.themeId].roster.find(
-          (entry) => entry.id === id,
-        );
-        if (item) triggerItemPick(item);
-      },
-      setSessionTimeLeft: (sec: number) => {
-        simRef.current.sessionTimeLeft = Math.max(0, sec);
-        setHudSessionTime(Math.ceil(Math.max(0, sec)));
-      },
-      setRoundTimeLeft: (sec: number) => {
-        simRef.current.roundTimeLeft = Math.max(0, sec);
-        setHudRoundSecondsLeft(Math.ceil(Math.max(0, sec)));
-        if (simRef.current.roundDurationSec > 0) {
-          setHudRoundRatio(
-            Math.max(0, sec) / simRef.current.roundDurationSec,
-          );
-        }
-      },
-    };
-    (window as unknown as {__LITTLE_PICKER_TEST__?: typeof api}).__LITTLE_PICKER_TEST__ =
-      api;
-    return () => {
-      delete (window as unknown as {__LITTLE_PICKER_TEST__?: typeof api})
-        .__LITTLE_PICKER_TEST__;
-    };
-  }, [startRun, triggerItemPick]);
-
   // Auto-start when ?autoplay is in the URL
   const hasAutoplayed = useRef(false);
   useEffect(() => {
@@ -726,6 +667,65 @@ export default function App() {
     },
     [showToast],
   );
+
+  // QA-only test hook. Does not change shipped defaults (180s session, 12s rounds).
+  useEffect(() => {
+    const api = {
+      getState: () => {
+        const sim = simRef.current;
+        return {
+          status: gameStateRef.current.status,
+          score: gameStateRef.current.score,
+          themeId: sim.themeId,
+          currentTargetId: sim.currentTarget.id,
+          currentTargetWord: sim.currentTarget.word,
+          sessionTimeLeft: sim.sessionTimeLeft,
+          roundTimeLeft: sim.roundTimeLeft,
+          roundPhase: sim.roundPhase,
+          helperPhase: sim.helper.phase,
+          helperX: sim.helper.x,
+          helperY: sim.helper.y,
+          helperTargetX: sim.helper.targetX,
+          helperTargetY: sim.helper.targetY,
+          hintItemId: sim.hintItemId,
+          roster: THEME_CONFIG[sim.themeId].roster.map((item) => ({
+            id: item.id,
+            word: item.word,
+            anchorX: item.anchorX,
+            anchorY: item.anchorY,
+          })),
+        };
+      },
+      start: (theme?: ThemeId) => {
+        startRun(1, 0, theme);
+      },
+      pick: (id: string) => {
+        const item = THEME_CONFIG[simRef.current.themeId].roster.find(
+          (entry) => entry.id === id,
+        );
+        if (item) triggerItemPick(item);
+      },
+      setSessionTimeLeft: (sec: number) => {
+        simRef.current.sessionTimeLeft = Math.max(0, sec);
+        setHudSessionTime(Math.ceil(Math.max(0, sec)));
+      },
+      setRoundTimeLeft: (sec: number) => {
+        simRef.current.roundTimeLeft = Math.max(0, sec);
+        setHudRoundSecondsLeft(Math.ceil(Math.max(0, sec)));
+        if (simRef.current.roundDurationSec > 0) {
+          setHudRoundRatio(
+            Math.max(0, sec) / simRef.current.roundDurationSec,
+          );
+        }
+      },
+    };
+    (window as unknown as {__LITTLE_PICKER_TEST__?: typeof api}).__LITTLE_PICKER_TEST__ =
+      api;
+    return () => {
+      delete (window as unknown as {__LITTLE_PICKER_TEST__?: typeof api})
+        .__LITTLE_PICKER_TEST__;
+    };
+  }, [startRun, triggerItemPick]);
 
   const handleRepeatAudio = useCallback(() => {
     gameAudio.resume();
