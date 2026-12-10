@@ -291,6 +291,53 @@ export default function App() {
 
   const canvasWidth = getConfig('baseCanvasWidth') as number;
   const canvasHeight = getConfig('baseCanvasHeight') as number;
+  // Pixel-fit the play canvas to its panel (largest size keeping 1376:768), recomputed
+  // whenever the panel or the visible viewport changes (rotation, browser chrome, etc.).
+  const [playFit, setPlayFit] = useState<{w: number; h: number} | null>(null);
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const panel = canvas?.parentElement;
+    if (!canvas || !panel) return;
+    const ratio = canvasWidth / canvasHeight;
+    const fit = () => {
+      const cs = getComputedStyle(panel);
+      const pw =
+        panel.clientWidth -
+        parseFloat(cs.paddingLeft || '0') -
+        parseFloat(cs.paddingRight || '0');
+      const ph =
+        panel.clientHeight -
+        parseFloat(cs.paddingTop || '0') -
+        parseFloat(cs.paddingBottom || '0');
+      if (pw <= 0 || ph <= 0) return;
+      let w = pw;
+      let h = w / ratio;
+      if (h > ph) {
+        h = ph;
+        w = h * ratio;
+      }
+      w = Math.floor(w);
+      h = Math.floor(h);
+      setPlayFit((prev) =>
+        prev && prev.w === w && prev.h === h ? prev : {w, h},
+      );
+    };
+    fit();
+    const ro =
+      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(fit) : null;
+    ro?.observe(panel);
+    window.addEventListener('resize', fit);
+    window.addEventListener('orientationchange', fit);
+    window.visualViewport?.addEventListener('resize', fit);
+    const timers = [80, 300, 700].map((ms) => window.setTimeout(fit, ms));
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('resize', fit);
+      window.removeEventListener('orientationchange', fit);
+      window.visualViewport?.removeEventListener('resize', fit);
+      timers.forEach((t) => window.clearTimeout(t));
+    };
+  }, [canvasWidth, canvasHeight, assetsReady]);
 
   if (!stepperRef.current) {
     const stepMs = getConfig('stepMs');
@@ -1406,7 +1453,7 @@ export default function App() {
   return (
     <div
       style={fontStyle}
-      className="fixed inset-0 w-screen h-screen overflow-hidden touch-none flex flex-col bg-[#FFF8EC] text-[#3D2C2E] select-none">
+      className="absolute inset-0 w-full h-full overflow-hidden touch-none flex flex-col bg-[#FFF8EC] text-[#3D2C2E] select-none">
       {!assetsReady && (
         <div className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-[#FFF8EC] text-[#3D2C2E]">
           <div className="w-16 h-16 rounded-full border-4 border-[#FFD166] border-t-[#FF8A5B] animate-spin mb-4" />
@@ -1424,9 +1471,7 @@ export default function App() {
       {/* TOP DEDICATED HUD BAR (Only visible during gameplay, completely outside canvas) */}
       {gameState.status !== 'START' && (
         <header
-          className={`w-full shrink-0 flex flex-wrap items-center justify-between gap-2 bg-[#FFFDF8] border-b-2 border-[#F3DFC1] shadow-sm z-10 ${
-            isMobile ? 'px-8 py-1.5' : 'px-3 py-1.5'
-          }`}>
+          className="w-full shrink-0 flex flex-nowrap items-center justify-between gap-1 bg-[#FFFDF8] border-b-2 border-[#F3DFC1] shadow-sm z-10 px-2 py-1.5">
           {/* Left HUD Info Cluster */}
           <div className="flex flex-wrap items-center gap-2">
             {/* 3-Minute Session Timer */}
@@ -1479,17 +1524,15 @@ export default function App() {
 
       {/* MAIN DUAL-PANEL WORKSPACE (Panel 1 Flashcard + Panel 2 Play Area Canvas) */}
       <main
-        className={`flex-1 w-full min-h-0 flex flex-col landscape:flex-row md:flex-row gap-2 p-2 md:p-3 ${
-          isMobile ? 'px-8' : ''
-        }`}>
+        className="lp-main flex-1 w-full min-h-0 flex flex-col landscape:flex-row md:flex-row gap-2 p-2">
         {/* PANEL 1: FLASHCARD PANEL */}
         {gameState.status !== 'START' && (
           <section
             aria-label="Word Flashcard"
-            className="shrink-0 w-full landscape:w-[235px] md:w-[270px] lg:w-[300px] bg-[#FFFDF8] border-4 border-[#F6D59B] rounded-3xl shadow-md p-2.5 md:p-4 flex flex-row landscape:flex-col md:flex-col items-center justify-between gap-2.5">
+            className="lp-flash shrink-0 w-full landscape:w-[235px] md:w-[270px] lg:w-[300px] bg-[#FFFDF8] border-4 border-[#F6D59B] rounded-3xl shadow-md p-2.5 md:p-4 flex flex-row landscape:flex-col md:flex-col items-center justify-between gap-2.5">
             {/* Theme pill (hidden on tiny portrait heights to save room) */}
             <div
-              className="hidden landscape:inline-flex md:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold"
+              className="lp-flash-pill hidden landscape:inline-flex md:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold"
               style={{
                 backgroundColor: activeTheme.badgeBg,
                 color: '#5B3E2B',
@@ -1498,7 +1541,7 @@ export default function App() {
             </div>
 
             {/* Target Item Illustration */}
-            <div className="w-16 h-16 sm:w-20 sm:h-20 landscape:w-28 landscape:h-28 md:w-36 md:h-36 rounded-2xl bg-[#FFF6E5] border-2 border-[#FCE4B8] flex items-center justify-center p-2 shrink-0">
+            <div className="lp-flash-img w-16 h-16 sm:w-20 sm:h-20 landscape:w-28 landscape:h-28 md:w-36 md:h-36 rounded-2xl bg-[#FFF6E5] border-2 border-[#FCE4B8] flex items-center justify-center p-2 shrink-0">
               <img
                 src={currentTargetItem.imagePath}
                 alt={currentTargetItem.word}
@@ -1507,7 +1550,7 @@ export default function App() {
             </div>
 
             {/* Word & Speaker Control */}
-            <div className="flex-1 landscape:flex-none md:flex-none flex flex-col items-center justify-center gap-2 min-w-0 w-full">
+            <div className="lp-flash-text flex-1 landscape:flex-none md:flex-none flex flex-col items-center justify-center gap-2 min-w-0 w-full">
               <div className="text-xl sm:text-2xl md:text-3xl font-bold text-[#3D2C2E] text-center leading-tight break-words">
                 {currentTargetItem.word}
               </div>
@@ -1545,14 +1588,17 @@ export default function App() {
         <section
           aria-label="Play Area"
           style={{containerType: 'size'}}
-          className="flex-1 w-full min-h-0 min-w-0 relative flex items-center justify-center">
+          className="lp-play flex-1 w-full min-h-0 min-w-0 relative flex items-center justify-center">
           <canvas
             ref={canvasRef}
             width={canvasWidth}
             height={canvasHeight}
             style={{
               aspectRatio: `${canvasWidth} / ${canvasHeight}`,
-              width: `min(100%, calc(100cqh * ${canvasWidth} / ${canvasHeight}))`,
+              width: playFit
+                ? `${playFit.w}px`
+                : `min(100%, calc(100cqh * ${canvasWidth} / ${canvasHeight}))`,
+              height: playFit ? `${playFit.h}px` : undefined,
             }}
             className="h-auto max-w-full max-h-full rounded-3xl shadow-xl border-4 border-white cursor-pointer touch-none"
           />
@@ -1575,9 +1621,17 @@ export default function App() {
             </div>
           )}
 
+          <div
+            className="lp-rotate-hint pointer-events-none absolute left-0 right-0 bottom-16 z-10 items-center justify-center"
+            aria-hidden="true">
+            <div className="px-4 py-2 rounded-full bg-white/90 border-2 border-[#F6D59B] text-sm font-bold text-[#7A635A] shadow-sm">
+              📱↻ Xoay ngang điện thoại để chơi to hơn nhé!
+            </div>
+          </div>
+
           {/* Persistent Mobile Controls for Touch Devices (pointer-events-none wrapper) */}
           {isMobile && gameState.status === 'PLAYING' && (
-            <div className="pointer-events-none absolute bottom-2 left-8 right-8 flex items-center justify-start gap-3 z-10">
+            <div className="pointer-events-none absolute bottom-2 left-2 right-2 flex items-center justify-start gap-3 z-10">
               <button
                 type="button"
                 onClick={handleRepeatAudio}

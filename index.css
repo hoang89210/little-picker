@@ -8,3 +8,47 @@ html, body, #root {
   overflow: hidden;
   margin: 0;
 }
+
+html, body, #root {
+  width: var(--app-w, 100%) !important;
+  height: var(--app-h, 100%) !important;
+}
+
+/* Orientation driven by JS (data-orient), so layout follows the real visible size
+   even if the CSS orientation media query lags after a rotation. */
+html[data-orient='landscape'] .lp-main {
+  flex-direction: row;
+}
+html[data-orient='landscape'] .lp-flash {
+  width: clamp(170px, 27vw, 300px);
+  flex-direction: column;
+}
+html[data-orient='landscape'] .lp-flash-pill {
+  display: inline-flex;
+}
+html[data-orient='landscape'] .lp-flash-img {
+  width: clamp(64px, 22vh, 144px);
+  height: clamp(64px, 22vh, 144px);
+}
+html[data-orient='landscape'] .lp-flash-text {
+  flex: none;
+}
+html[data-orient='portrait'] .lp-main {
+  flex-direction: column;
+}
+html[data-orient='portrait'] .lp-flash {
+  width: 100%;
+}
+
+/* Portrait: keep the play area right under the flashcard; hint sits in the gap below. */
+html[data-orient='portrait'] .lp-play {
+  align-items: flex-start;
+  padding-top: 4px;
+}
+.lp-rotate-hint {
+  display: none;
+}
+html[data-orient='portrait'] .lp-rotate-hint {
+  display: flex;
+}
+
