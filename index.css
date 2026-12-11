@@ -52,3 +52,70 @@ html[data-orient='portrait'] .lp-rotate-hint {
   display: flex;
 }
 
+
+/* CSS "forced landscape": rotate the whole app 90deg when the phone stays portrait
+   (rotation lock / in-app browsers). Container: width = viewport height,
+   height = viewport width, pinned to the right edge, rotated clockwise. */
+html.lp-forced-landscape #lp-app-root {
+  top: 0 !important;
+  left: var(--app-w, 100vw) !important;
+  width: var(--app-h, 100vh) !important;
+  height: var(--app-w, 100vw) !important;
+  transform-origin: top left;
+  transform: rotate(90deg);
+}
+
+.lp-rotate-btn {
+  display: none;
+}
+html[data-orient='portrait'] .lp-rotate-btn {
+  display: flex;
+}
+.lp-portrait-btn {
+  display: none;
+}
+html.lp-forced-landscape .lp-portrait-btn {
+  display: flex;
+}
+
+/* Say Word / Hint placement: portrait -> over the empty area below the play canvas;
+   landscape (real or CSS-forced) -> inside the flashcard panel. */
+.lp-flash-controls {
+  display: none;
+}
+html[data-orient='landscape'] .lp-flash-controls {
+  display: flex;
+}
+html[data-orient='landscape'] .lp-mobile-controls {
+  display: none;
+}
+
+/* Landscape phones: compact flashcard so Say Word + Hint fit beside the word. */
+@media (max-height: 520px), (max-width: 520px) {
+  html[data-orient='landscape'] .lp-flash {
+    padding: 6px;
+    gap: 4px;
+    justify-content: space-around;
+  }
+  html[data-orient='landscape'] .lp-flash-img {
+    width: clamp(48px, 17vh, 96px);
+    height: clamp(48px, 17vh, 96px);
+  }
+  html[data-orient='landscape'] .lp-flash-pill {
+    display: none;
+  }
+  html[data-orient='landscape'] .lp-flash-text {
+    gap: 2px;
+  }
+  html[data-orient='landscape'] .lp-flash-listen {
+    display: none;
+  }
+  html[data-orient='landscape'] .lp-flash-controls {
+    flex-direction: column;
+    gap: 6px;
+  }
+  html[data-orient='landscape'] .lp-flash-controls button {
+    width: 100%;
+    min-height: 42px;
+  }
+}

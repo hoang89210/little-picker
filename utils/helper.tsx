@@ -461,6 +461,23 @@ const getPointerPosition = (
   logicalSize?: LogicalSize,
 ): {x: number; y: number} => {
   const rect = canvas.getBoundingClientRect();
+  if (document.documentElement.classList.contains('lp-forced-landscape')) {
+    // App is CSS-rotated 90deg clockwise: the canvas' local +x axis points down the
+    // screen and its local +y axis points left. getBoundingClientRect() returns the
+    // rotated (axis-aligned) box, so map screen coords into the unrotated canvas.
+    const lw = canvas.offsetWidth || rect.height;
+    const lh = canvas.offsetHeight || rect.width;
+    const scaleX = rect.height / lw; // screen px per local px
+    const scaleY = rect.width / lh;
+    const localX = (event.clientY - rect.top) / (scaleX || 1);
+    const localY = (rect.right - event.clientX) / (scaleY || 1);
+    const lwLogical = logicalSize?.width ?? lw;
+    const lhLogical = logicalSize?.height ?? lh;
+    return {
+      x: localX * (lwLogical / lw),
+      y: localY * (lhLogical / lh),
+    };
+  }
   const width = logicalSize?.width ?? rect.width;
   const height = logicalSize?.height ?? rect.height;
   const x = (event.clientX - rect.left) * (width / rect.width);

@@ -28,6 +28,11 @@ import {
 } from './constants';
 import BackgroundMusic from './utils/BackgroundMusic';
 import {
+  exitLandscape,
+  isForcedLandscape,
+  requestLandscape,
+} from './utils/landscape';
+import {
   clamp,
   createFixedStepper,
   drawAsset,
@@ -162,25 +167,102 @@ function createDeckAvoidingRepeat(
   return shuffled;
 }
 
+let cachedVoices: SpeechSynthesisVoice[] = [];
+let speechUnlocked = false;
+let pendingSpeakTimer: number | null = null;
+
+function refreshVoices(): void {
+  try {
+    const v = window.speechSynthesis?.getVoices?.() ?? [];
+    if (v.length) cachedVoices = v;
+  } catch {
+    /* ignore */
+  }
+}
+
+if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+  refreshVoices();
+  try {
+    window.speechSynthesis.addEventListener?.('voiceschanged', refreshVoices);
+  } catch {
+    /* ignore */
+  }
+}
+
+function pickEnglishVoice(): SpeechSynthesisVoice | undefined {
+  if (!cachedVoices.length) refreshVoices();
+  const norm = (l: string) => l.replace('_', '-').toLowerCase();
+  return (
+    cachedVoices.find((v) => norm(v.lang) === 'en-us') ||
+    cachedVoices.find((v) => norm(v.lang) === 'en-gb') ||
+    cachedVoices.find((v) => norm(v.lang).startsWith('en'))
+  );
+}
+
+/** Call from a user gesture (tap) to unlock speech + audio on mobile browsers. */
+export function unlockAudioAndSpeech(): void {
+  try {
+    gameAudio.resume();
+  } catch {
+    /* ignore */
+  }
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+  try {
+    const synth = window.speechSynthesis;
+    refreshVoices();
+    if (!speechUnlocked) {
+      // A (near) silent utterance inside the gesture unlocks TTS on Android/iOS.
+      const u = new SpeechSynthesisUtterance(' ');
+      u.volume = 0.01;
+      u.lang = 'en-US';
+      synth.speak(u);
+      speechUnlocked = true;
+    }
+    if (synth.paused) synth.resume();
+  } catch {
+    /* ignore */
+  }
+}
+
 function speakWord(text: string, rate: number): void {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
   try {
     const synth = window.speechSynthesis;
-    synth.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    const voices = synth.getVoices ? synth.getVoices() : [];
-    const enUsVoice =
-      voices.find((v) => v.lang === 'en-US') ||
-      voices.find((v) => v.lang.startsWith('en-US')) ||
-      voices.find((v) => v.lang.startsWith('en'));
-    if (enUsVoice) {
-      utterance.voice = enUsVoice;
+    const wasBusy = synth.speaking || synth.pending;
+    if (wasBusy) synth.cancel();
+    if (pendingSpeakTimer !== null) {
+      window.clearTimeout(pendingSpeakTimer);
+      pendingSpeakTimer = null;
     }
-    utterance.lang = 'en-US';
-    utterance.rate = clamp(rate, 0.5, 1.2);
-    utterance.pitch = 1.08;
-    utterance.volume = 1.0;
-    synth.speak(utterance);
+    const doSpeak = () => {
+      pendingSpeakTimer = null;
+      try {
+        const utterance = new SpeechSynthesisUtterance(text);
+        const voice = pickEnglishVoice();
+        if (voice) utterance.voice = voice;
+        utterance.lang = voice?.lang || 'en-US';
+        utterance.rate = clamp(rate, 0.5, 1.2);
+        utterance.pitch = 1.08;
+        utterance.volume = 1.0;
+        // Keep a reference: some browsers GC utterances and drop speech.
+        (window as unknown as {__lpUtterance?: SpeechSynthesisUtterance}).__lpUtterance =
+          utterance;
+        synth.speak(utterance);
+        // Chrome Android sometimes leaves the queue paused.
+        window.setTimeout(() => {
+          try {
+            if (synth.paused) synth.resume();
+          } catch {
+            /* ignore */
+          }
+        }, 80);
+      } catch {
+        /* ignore */
+      }
+    };
+    // Chrome Android can drop an utterance spoken right after cancel().
+    if (wasBusy) pendingSpeakTimer = window.setTimeout(doSpeak, 60);
+    else doSpeak();
   } catch {
     // Speech synthesis unavailable or blocked; gentle chime fallback still plays
   }
@@ -1434,6 +1516,26 @@ export default function App() {
     return () => cancelAnimationFrame(raf);
   }, [exitChat, isHowToPlayOpen]);
 
+  // Unlock audio + speech on every user tap (mobile browsers suspend audio).
+  useEffect(() => {
+    const unlock = () => unlockAudioAndSpeech();
+    window.addEventListener('pointerdown', unlock, {passive: true, capture: true});
+    window.addEventListener('touchend', unlock, {passive: true, capture: true});
+    window.addEventListener('click', unlock, {passive: true, capture: true});
+    return () => {
+      window.removeEventListener('pointerdown', unlock, {capture: true} as EventListenerOptions);
+      window.removeEventListener('touchend', unlock, {capture: true} as EventListenerOptions);
+      window.removeEventListener('click', unlock, {capture: true} as EventListenerOptions);
+    };
+  }, []);
+
+  const [, setOrientTick] = useState(0);
+  useEffect(() => {
+    const onOrient = () => setOrientTick((t) => t + 1);
+    window.addEventListener('lp-orient-changed', onOrient);
+    return () => window.removeEventListener('lp-orient-changed', onOrient);
+  }, []);
+
   const isMusicPlaying =
     gameState.status === 'PLAYING' && !isGameMenuOpen && !isHowToPlayOpen;
 
@@ -1507,6 +1609,18 @@ export default function App() {
             </div>
           </div>
 
+          {/* Back to portrait (only while CSS forced-landscape is active) */}
+          <button
+            type="button"
+            onClick={() => {
+              unlockAudioAndSpeech();
+              exitLandscape();
+            }}
+            aria-label="Xoay dọc"
+            className="lp-portrait-btn min-h-[40px] px-3 py-1 rounded-2xl bg-[#6C8EBF] active:scale-95 text-white font-bold text-xs items-center justify-center gap-1 shadow-md touch-none pointer-events-auto">
+            <RotateCw size={16} />
+            <span>Xoay dọc</span>
+          </button>
           {/* Top-Right Exclusive Game Menu Button */}
           <button
             type="button"
@@ -1577,10 +1691,32 @@ export default function App() {
               type="button"
               onClick={handleRepeatAudio}
               aria-label={`Hear ${currentTargetItem.word}`}
-              className="min-w-[60px] min-h-[60px] px-4 py-2 rounded-2xl bg-[#56C596] hover:bg-[#44B384] active:scale-95 text-white font-bold text-sm md:text-base flex items-center justify-center gap-2 shadow-md transition-transform touch-none shrink-0">
+              className="lp-flash-listen min-w-[60px] min-h-[60px] px-4 py-2 rounded-2xl bg-[#56C596] hover:bg-[#44B384] active:scale-95 text-white font-bold text-sm md:text-base flex items-center justify-center gap-2 shadow-md transition-transform touch-none shrink-0">
               <Volume2 size={24} />
               <span className="hidden sm:inline">Listen</span>
             </button>
+            {/* Landscape: Say Word + Hint live in the flashcard panel so they never
+                cover playable items (e.g. strawberry) on the play canvas. */}
+            {isMobile && gameState.status === 'PLAYING' && (
+              <div className="lp-flash-controls w-full items-center justify-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={handleRepeatAudio}
+                  aria-label="Say Word"
+                  className="touch-none min-h-[44px] px-2.5 rounded-2xl bg-[#56C596] active:scale-95 text-white font-bold text-xs flex items-center justify-center gap-1 shadow-md border-2 border-white">
+                  <Volume2 size={16} />
+                  <span>Say Word</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleHintButton}
+                  aria-label="Show Hint"
+                  className="touch-none min-h-[44px] px-2.5 rounded-2xl bg-[#FFD166] active:scale-95 text-[#3D2C2E] font-bold text-xs flex items-center justify-center gap-1 shadow-md border-2 border-white">
+                  <Sparkles size={16} />
+                  <span>Hint</span>
+                </button>
+              </div>
+            )}
           </section>
         )}
 
@@ -1621,17 +1757,23 @@ export default function App() {
             </div>
           )}
 
-          <div
-            className="lp-rotate-hint pointer-events-none absolute left-0 right-0 bottom-16 z-10 items-center justify-center"
-            aria-hidden="true">
-            <div className="px-4 py-2 rounded-full bg-white/90 border-2 border-[#F6D59B] text-sm font-bold text-[#7A635A] shadow-sm">
-              📱↻ Xoay ngang điện thoại để chơi to hơn nhé!
-            </div>
+          <div className="lp-rotate-btn absolute left-0 right-0 bottom-16 z-20 items-center justify-center pointer-events-none">
+            <button
+              type="button"
+              onClick={() => {
+                unlockAudioAndSpeech();
+                void requestLandscape();
+              }}
+              aria-label="Xoay ngang"
+              className="pointer-events-auto touch-none min-h-[64px] px-7 py-3 rounded-full bg-[#FF8A5B] active:scale-95 text-white font-extrabold text-xl flex items-center justify-center gap-3 shadow-xl border-4 border-white">
+              <RotateCw size={28} />
+              <span>📱↻ Xoay ngang</span>
+            </button>
           </div>
 
           {/* Persistent Mobile Controls for Touch Devices (pointer-events-none wrapper) */}
           {isMobile && gameState.status === 'PLAYING' && (
-            <div className="pointer-events-none absolute bottom-2 left-2 right-2 flex items-center justify-start gap-3 z-10">
+            <div className="lp-mobile-controls pointer-events-none absolute bottom-2 left-2 right-2 flex items-center justify-start gap-3 z-10">
               <button
                 type="button"
                 onClick={handleRepeatAudio}
